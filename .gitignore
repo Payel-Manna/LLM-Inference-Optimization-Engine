@@ -4,5 +4,5 @@ __pycache__/
 .pytest_cache/
 .env
 *.log
-results/*.csv
+
 results/*.json

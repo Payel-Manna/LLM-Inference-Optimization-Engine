@@ -1,0 +1,7 @@
+prompt,implementation,generated_tokens,median_latency_seconds,throughput_tokens_per_sec,peak_memory_gb
+Transformer,HF,100,3.405668,29.362816,3.106419
+Transformer,Own,100,3.48405,28.702232,3.116979
+KV cache,HF,100,3.436348,29.100661,3.106556
+KV cache,Own,100,3.437827,29.088145,3.117966
+Serving bottlenecks,HF,100,3.434701,29.114612,3.106602
+Serving bottlenecks,Own,100,3.458039,28.918128,3.118295
