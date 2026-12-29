@@ -7,19 +7,17 @@ from src.engine.decode import decode_one_token
 
 class InferenceEngine:
 
-    def __init__(self, model, tokenizer):
-        self.model = model
-        self.tokenizer = tokenizer
+    def __init__(self, model, tokenizer, eos_token_ids=None):
+       self.model = model
+       self.tokenizer = tokenizer
 
-        eos_ids = model.generation_config.eos_token_id
+       if eos_token_ids is None:
+          eos_token_ids = tokenizer.eos_token_id
 
-        if eos_ids is None:
-            eos_ids = tokenizer.eos_token_id
+       if isinstance(eos_token_ids, int):
+          eos_token_ids = [eos_token_ids]
 
-        if isinstance(eos_ids, int):
-            eos_ids = [eos_ids]
-
-        self.eos_token_ids = set(eos_ids)
+       self.eos_token_ids = set(eos_token_ids)
 
     def generate(self, inputs, max_new_tokens=128):
 
