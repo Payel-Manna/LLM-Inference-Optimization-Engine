@@ -98,19 +98,22 @@ class StaticCacheAdapter(Cache):
         self.sequence_lengths = [0] * self.num_layers
 
     def crop(self, tokens_to_remove: int) -> None:
-        if tokens_to_remove < 0:
-           target_length = self.get_seq_length() - tokens_to_remove
-        else:
-           target_length = self.get_seq_length() - tokens_to_remove
+        current_length = self.get_seq_length()
 
-        target_length = max(0, target_length)
+        if tokens_to_remove < 0:
+           target_length = current_length - tokens_to_remove
+        else:
+           target_length = max(0, current_length - tokens_to_remove)
+
+        # Never expose KV positions that have not been written.
+        target_length = min(current_length, target_length)
 
         for layer_idx in range(self.num_layers):
-           self.sequence_lengths[layer_idx] = min(
-              self.sequence_lengths[layer_idx],
-              target_length
+            self.sequence_lengths[layer_idx] = min(
+               self.sequence_lengths[layer_idx],
+               target_length
         )
-
+        
     def reorder_cache(self, beam_idx):
         # This implementation currently supports batch size 1.
         if beam_idx.numel() != 1 or beam_idx.item() != 0:
