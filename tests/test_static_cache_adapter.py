@@ -113,3 +113,26 @@ def test_invalid_layer(adapter):
 
     with pytest.raises(IndexError):
         adapter.update(keys, values, layer_idx=2)
+
+def test_crop_zero_does_not_change_length(adapter):
+    adapter.sequence_lengths = [10] * adapter.num_layers
+
+    adapter.crop(0)
+
+    assert adapter.sequence_lengths == [10] * adapter.num_layers
+
+
+def test_crop_removes_requested_tokens(adapter):
+    adapter.sequence_lengths = [10] * adapter.num_layers
+
+    adapter.crop(3)
+
+    assert adapter.sequence_lengths == [7] * adapter.num_layers
+
+
+def test_crop_negative_tokens_does_not_expose_unwritten_positions(adapter):
+    adapter.sequence_lengths = [10] * adapter.num_layers
+
+    adapter.crop(-2)
+
+    assert adapter.sequence_lengths == [10] * adapter.num_layers

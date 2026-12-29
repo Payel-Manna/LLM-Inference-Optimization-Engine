@@ -97,24 +97,19 @@ class StaticCacheAdapter(Cache):
         # Keep the allocated GPU tensors; reset only bookkeeping.
         self.sequence_lengths = [0] * self.num_layers
 
-    def crop(self, max_length):
-        """
-        Crop cached sequence lengths.
+    def crop(self, tokens_to_remove: int) -> None:
+        if tokens_to_remove < 0:
+           target_length = self.get_seq_length() - tokens_to_remove
+        else:
+           target_length = self.get_seq_length() - tokens_to_remove
 
-        Supports the usual positive target length and negative
-        tokens-to-remove convention.
-        """
-        if max_length < 0:
-            max_length = max(
-                0,
-                self.get_seq_length() + max_length,
-            )
+        target_length = max(0, target_length)
 
-        for i in range(self.num_layers):
-            self.sequence_lengths[i] = min(
-                self.sequence_lengths[i],
-                max_length,
-            )
+        for layer_idx in range(self.num_layers):
+           self.sequence_lengths[layer_idx] = min(
+              self.sequence_lengths[layer_idx],
+              target_length
+        )
 
     def reorder_cache(self, beam_idx):
         # This implementation currently supports batch size 1.
