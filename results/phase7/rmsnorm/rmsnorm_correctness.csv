@@ -1,0 +1,6 @@
+batch_size,hidden_size,max_absolute_error,passed
+1,512,0.0,True
+8,1024,0.000244140625,True
+32,2048,0.001953125,True
+64,4096,0.000244140625,True
+128,4096,0.00048828125,True

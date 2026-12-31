@@ -1,0 +1,116 @@
+{
+    "experiment": "Triton causal GQA attention tile tuning",
+    "model_reference": "Qwen/Qwen2.5-1.5B-Instruct",
+    "gpu": "Tesla T4",
+    "device": "cuda:0",
+    "dtype": "torch.float16",
+    "num_query_heads": 12,
+    "num_kv_heads": 2,
+    "head_dim": 128,
+    "attention_type": "causal prefill",
+    "algorithm": "tiled online softmax",
+    "benchmark_method": "CUDA Graph replay",
+    "tuning_configurations": [
+        {
+            "block_m": 32,
+            "block_n": 64,
+            "num_warps": 4
+        },
+        {
+            "block_m": 32,
+            "block_n": 128,
+            "num_warps": 4
+        },
+        {
+            "block_m": 64,
+            "block_n": 64,
+            "num_warps": 4
+        },
+        {
+            "block_m": 64,
+            "block_n": 128,
+            "num_warps": 4
+        },
+        {
+            "block_m": 64,
+            "block_n": 64,
+            "num_warps": 8
+        },
+        {
+            "block_m": 128,
+            "block_n": 64,
+            "num_warps": 8
+        }
+    ],
+    "tuning_workloads": [
+        {
+            "batch_size": 1,
+            "sequence_length": 128
+        },
+        {
+            "batch_size": 1,
+            "sequence_length": 512
+        },
+        {
+            "batch_size": 2,
+            "sequence_length": 512
+        }
+    ],
+    "successful_configurations": 9,
+    "failed_configurations": 9,
+    "best_configurations": [
+        {
+            "batch_size": 1,
+            "sequence_length": 128,
+            "block_m": 32,
+            "block_n": 64,
+            "num_warps": 4,
+            "pytorch_median_ms": 0.0713228798,
+            "triton_median_ms": 0.4594851303,
+            "pytorch_p95_ms": 0.0714559059,
+            "triton_p95_ms": 0.5158441124,
+            "speedup": 0.1552234775,
+            "max_absolute_error": 0.0009765625,
+            "correctness_passed": true,
+            "status": "success"
+        },
+        {
+            "batch_size": 1,
+            "sequence_length": 512,
+            "block_m": 32,
+            "block_n": 64,
+            "num_warps": 4,
+            "pytorch_median_ms": 0.2984697533,
+            "triton_median_ms": 5.1486102295,
+            "pytorch_p95_ms": 0.2992806072,
+            "triton_p95_ms": 5.1554382935,
+            "speedup": 0.0579709358,
+            "max_absolute_error": 0.001953125,
+            "correctness_passed": true,
+            "status": "success"
+        },
+        {
+            "batch_size": 2,
+            "sequence_length": 512,
+            "block_m": 32,
+            "block_n": 64,
+            "num_warps": 4,
+            "pytorch_median_ms": 0.3587833786,
+            "triton_median_ms": 10.2433789062,
+            "pytorch_p95_ms": 0.5647745399,
+            "triton_p95_ms": 10.2571190186,
+            "speedup": 0.0350258818,
+            "max_absolute_error": 0.0009765625,
+            "correctness_passed": true,
+            "status": "success"
+        }
+    ],
+    "limitations": [
+        "Standalone attention operator benchmark.",
+        "PyTorch SDPA may use highly optimized GPU attention kernels.",
+        "The reference expands grouped-query K/V heads before SDPA.",
+        "Results do not establish end-to-end model inference speedup.",
+        "Benchmark uses synthetic tensors with Qwen attention dimensions."
+    ],
+    "created_at_utc": "2026-12-31T14:50:19.986888+00:00"
+}

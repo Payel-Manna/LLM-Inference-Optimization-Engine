@@ -1,0 +1,29 @@
+{
+    "experiment": "Qwen2.5 RoPE Triton CUDA Graph Benchmark",
+    "model": "Qwen/Qwen2.5-1.5B-Instruct",
+    "gpu": "Tesla T4",
+    "device": "cuda:0",
+    "dtype": "float16",
+    "rope_type": "default",
+    "rope_parameters": {
+        "rope_theta": 1000000.0,
+        "rope_type": "default"
+    },
+    "attention_heads": 12,
+    "head_dim": 128,
+    "workloads": 5,
+    "correctness": "passed",
+    "q_max_absolute_error": 0.00390625,
+    "k_max_absolute_error": 0.00390625,
+    "benchmark_method": "CUDA Graph replay",
+    "results": {
+        "mean_median_speedup": 5.396,
+        "all_workloads_faster": true
+    },
+    "limitations": [
+        "Standalone RoPE operator benchmark.",
+        "Does not establish end-to-end model inference speedup.",
+        "Benchmark compares fused Triton implementation against PyTorch reference."
+    ],
+    "created_at_utc": "2026-12-31T14:03:17.781728+00:00"
+}

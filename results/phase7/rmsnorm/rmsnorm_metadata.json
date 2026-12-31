@@ -1,0 +1,10 @@
+{
+  "phase": 7,
+  "component": "RMSNorm",
+  "gpu": "Tesla T4",
+  "pytorch_version": "2.11.0+cu130",
+  "cuda_version": "13.0",
+  "triton_version": "3.6.0",
+  "warmup_runs": 25,
+  "measured_runs": 100
+}

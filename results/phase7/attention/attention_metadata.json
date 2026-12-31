@@ -1,0 +1,77 @@
+{
+    "experiment": "Triton causal GQA attention",
+    "model_reference": "Qwen2.5-1.5B-Instruct attention dimensions",
+    "gpu": "Tesla T4",
+    "dtype": "torch.float16",
+    "num_query_heads": 12,
+    "num_kv_heads": 2,
+    "head_dim": 128,
+    "attention_type": "causal prefill",
+    "algorithm": "tiled online softmax",
+    "benchmark_method": "CUDA Graph replay",
+    "workloads": 5,
+    "mean_median_speedup": 0.13583492347652826,
+    "all_workloads_correct": true,
+    "results": [
+        {
+            "batch_size": 1,
+            "sequence_length": 16,
+            "num_q_heads": 12,
+            "num_kv_heads": 2,
+            "head_dim": 128,
+            "pytorch_median_ms": 0.04415663957595825,
+            "triton_median_ms": 0.11327727794647216,
+            "pytorch_p95_ms": 0.044353985071182246,
+            "triton_p95_ms": 0.11458734035491945,
+            "speedup": 0.3898102106304492
+        },
+        {
+            "batch_size": 1,
+            "sequence_length": 64,
+            "num_q_heads": 12,
+            "num_kv_heads": 2,
+            "head_dim": 128,
+            "pytorch_median_ms": 0.020663681030273436,
+            "triton_median_ms": 0.13255712032318115,
+            "pytorch_p95_ms": 0.020680864810943604,
+            "triton_p95_ms": 0.13287627267837523,
+            "speedup": 0.1558851080944902
+        },
+        {
+            "batch_size": 1,
+            "sequence_length": 128,
+            "num_q_heads": 12,
+            "num_kv_heads": 2,
+            "head_dim": 128,
+            "pytorch_median_ms": 0.030450719594955447,
+            "triton_median_ms": 0.4601889610290527,
+            "pytorch_p95_ms": 0.03123489499092102,
+            "triton_p95_ms": 0.4613547306060791,
+            "speedup": 0.06617003486320705
+        },
+        {
+            "batch_size": 1,
+            "sequence_length": 512,
+            "num_q_heads": 12,
+            "num_kv_heads": 2,
+            "head_dim": 128,
+            "pytorch_median_ms": 0.16878576278686525,
+            "triton_median_ms": 5.184715881347656,
+            "pytorch_p95_ms": 0.18212243270874023,
+            "triton_p95_ms": 5.192367340087891,
+            "speedup": 0.032554486426938596
+        },
+        {
+            "batch_size": 2,
+            "sequence_length": 512,
+            "num_q_heads": 12,
+            "num_kv_heads": 2,
+            "head_dim": 128,
+            "pytorch_median_ms": 0.35788623809814457,
+            "triton_median_ms": 10.297468872070311,
+            "pytorch_p95_ms": 0.36671787261962896,
+            "triton_p95_ms": 10.31407373046875,
+            "speedup": 0.034754777367556285
+        }
+    ]
+}
