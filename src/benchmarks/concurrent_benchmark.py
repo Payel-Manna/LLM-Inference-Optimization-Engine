@@ -369,6 +369,12 @@ def run_trial(
     prefill_batch_sizes = []
     decode_batch_sizes = []
     iteration_count = 0
+    peak_allocated_blocks = 0
+    
+    peak_allocated_blocks = max(
+    peak_allocated_blocks,
+    allocator.allocated_count,
+    )
 
     while engine.scheduler.active_requests:
         iteration = engine.run_iteration()
@@ -502,7 +508,7 @@ def run_trial(
         "paged_cache_reserved_memory_bytes": (
             cache_stats.reserved_memory_bytes
         ),
-        "max_allocated_blocks": allocator.allocated_count,
+        "max_allocated_blocks": peak_allocated_blocks,
     }
 
 
