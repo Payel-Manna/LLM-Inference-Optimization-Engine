@@ -48,6 +48,9 @@ def percentile(values: list[float], percentile_value: float) -> float:
     if not values:
         raise ValueError("Cannot calculate percentile of empty values.")
 
+    if not 0 <= percentile_value <= 100:
+        raise ValueError("Percentile must be between 0 and 100.")
+
     ordered = sorted(values)
 
     if len(ordered) == 1:
@@ -61,7 +64,11 @@ def percentile(values: list[float], percentile_value: float) -> float:
         return ordered[lower]
 
     weight = position - lower
-    return ordered[lower] * (1 - weight) + ordered[upper] * weight
+
+    return (
+        ordered[lower] * (1 - weight)
+        + ordered[upper] * weight
+    )
 
 
 def get_eos_token_ids(tokenizer: Any) -> set[int]:
@@ -76,10 +83,22 @@ def get_eos_token_ids(tokenizer: Any) -> set[int]:
     return {int(token) for token in eos}
 
 
-def prepare_prompts(tokenizer: Any, concurrency: int):
+def prepare_prompts(
+    tokenizer: Any,
+    concurrency: int,
+) -> list[tuple[str, tuple[int, ...]]]:
+    if concurrency <= 0:
+        raise ValueError("Concurrency must be positive.")
+
+    if concurrency > len(PROMPTS):
+        raise ValueError(
+            f"Maximum supported concurrency is {len(PROMPTS)}."
+        )
+
     selected = PROMPTS[:concurrency]
 
     encoded = []
+
     for prompt in selected:
         result = tokenizer(
             prompt,
@@ -93,7 +112,9 @@ def prepare_prompts(tokenizer: Any, concurrency: int):
         )
 
         if not token_ids:
-            raise ValueError("A benchmark prompt tokenized to zero tokens.")
+            raise ValueError(
+                "A benchmark prompt tokenized to zero tokens."
+            )
 
         encoded.append((prompt, token_ids))
 
@@ -137,6 +158,7 @@ def generate_hf_reference(
 
     return tuple(int(token) for token in generated)
 
+
 def generate_hf_batched_references(
     model: Any,
     tokenizer: Any,
@@ -166,9 +188,10 @@ def generate_hf_batched_references(
     )
 
     if pad_token_id is None:
-        raise ValueError("Tokenizer must define a pad or EOS token.")
+        raise ValueError(
+            "Tokenizer must define a pad or EOS token."
+        )
 
-    # Match the continuous engine's left-padded prefill inputs.
     input_ids = torch.tensor(
         [
             [pad_token_id] * (max_prompt_length - len(ids))
@@ -202,10 +225,10 @@ def generate_hf_batched_references(
             pad_token_id=pad_token_id,
         )
 
-    # All generated sequences start after the padded prompt width.
     generated_batch = output[:, max_prompt_length:]
 
     eos_token_ids = get_eos_token_ids(tokenizer)
+
     references = {}
 
     for index, generated_row in enumerate(generated_batch):
@@ -214,8 +237,7 @@ def generate_hf_batched_references(
             for token in generated_row.tolist()
         ]
 
-        # HF pads finished rows after EOS. Keep the first EOS token,
-        # but exclude padding generated after that point.
+        # Preserve the first EOS token and remove subsequent padding.
         for token_index, token in enumerate(generated):
             if token in eos_token_ids:
                 generated = generated[:token_index + 1]
@@ -224,6 +246,7 @@ def generate_hf_batched_references(
         references[f"request-{index}"] = tuple(generated)
 
     return references
+
 
 def create_engine(
     model: Any,
@@ -246,7 +269,10 @@ def create_engine(
             model.config.hidden_size
             // model.config.num_attention_heads
         ),
-        dtype_bytes=torch.empty((), dtype=dtype).element_size(),
+        dtype_bytes=torch.empty(
+            (),
+            dtype=dtype,
+        ).element_size(),
         max_batch_size=concurrency,
         max_sequence_length=max_sequence_length,
     )
@@ -304,17 +330,24 @@ def run_trial(
     concurrency: int,
     run_number: int,
 ) -> dict[str, Any]:
+    if concurrency not in CONCURRENCY_LEVELS:
+        raise ValueError(
+            f"Unsupported concurrency: {concurrency}"
+        )
+
     device = next(model.parameters()).device
 
-    encoded_prompts = prepare_prompts(tokenizer, concurrency)
+    encoded_prompts = prepare_prompts(
+        tokenizer,
+        concurrency,
+    )
 
     max_prompt_length = max(
         len(token_ids)
         for _, token_ids in encoded_prompts
     )
 
-    # Generate HF references as one batch outside the timed interval.
-    # This matches the execution mode of the continuous batching engine.
+    # Generate HF references outside the timed interval.
     references = generate_hf_batched_references(
         model=model,
         tokenizer=tokenizer,
@@ -362,23 +395,26 @@ def run_trial(
         baseline_memory = torch.cuda.memory_allocated(device)
         torch.cuda.reset_peak_memory_stats(device)
 
-    # Start timing only after model, cache and requests are prepared.
     start = time.perf_counter()
 
     completion_times = {}
     prefill_batch_sizes = []
     decode_batch_sizes = []
+
     iteration_count = 0
-    peak_allocated_blocks = 0
-    
-    peak_allocated_blocks = max(
-    peak_allocated_blocks,
-    allocator.allocated_count,
-    )
+
+    # Initialize and track peak physical KV block usage.
+    peak_allocated_blocks = allocator.allocated_count
 
     while engine.scheduler.active_requests:
         iteration = engine.run_iteration()
         iteration_count += 1
+
+        # Track peak allocation after every engine iteration.
+        peak_allocated_blocks = max(
+            peak_allocated_blocks,
+            allocator.allocated_count,
+        )
 
         if iteration.prefill_request_ids:
             prefill_batch_sizes.append(
@@ -390,6 +426,9 @@ def run_trial(
                 len(iteration.decode_request_ids)
             )
 
+        # Iteration-level completion timestamp.
+        # Multiple requests completing in the same iteration receive
+        # the same timestamp.
         now = time.perf_counter()
 
         for request_id in iteration.completed_request_ids:
@@ -407,10 +446,12 @@ def run_trial(
             and engine.scheduler.active_requests
         ):
             raise RuntimeError(
-                "Scheduler made no progress while requests remained active."
+                "Scheduler made no progress while requests "
+                "remained active."
             )
 
     torch.cuda.synchronize(device)
+
     end = time.perf_counter()
 
     total_latency = end - start
@@ -439,6 +480,7 @@ def run_trial(
         reference = references[request_id]
 
         exact_matches[request_id] = generated == reference
+
         total_generated_tokens += len(generated)
 
     all_outputs_match = all(exact_matches.values())
@@ -459,6 +501,7 @@ def run_trial(
 
     if device.type == "cuda":
         peak_memory = torch.cuda.max_memory_allocated(device)
+
         incremental_peak_memory = max(
             0,
             peak_memory - baseline_memory,
@@ -504,7 +547,9 @@ def run_trial(
         "iteration_count": iteration_count,
         "all_outputs_match": all_outputs_match,
         "peak_gpu_memory_bytes": peak_memory,
-        "incremental_peak_gpu_memory_bytes": incremental_peak_memory,
+        "incremental_peak_gpu_memory_bytes": (
+            incremental_peak_memory
+        ),
         "paged_cache_reserved_memory_bytes": (
             cache_stats.reserved_memory_bytes
         ),
@@ -540,7 +585,9 @@ def run_concurrent_benchmark(
     all_results = []
 
     for concurrency in CONCURRENCY_LEVELS:
-        print(f"\n========== CONCURRENCY {concurrency} ==========")
+        print(
+            f"\n========== CONCURRENCY {concurrency} =========="
+        )
 
         for warmup in range(WARMUP_RUNS):
             print(
@@ -576,20 +623,35 @@ def run_concurrent_benchmark(
                 f"{result['request_latency_p95_seconds']:.3f}s | "
                 f"Max decode batch="
                 f"{result['max_decode_batch_size']} | "
+                f"Peak KV blocks="
+                f"{result['max_allocated_blocks']} | "
                 f"Exact match={result['all_outputs_match']}"
             )
 
     output_path = Path(output_directory)
-    output_path.mkdir(parents=True, exist_ok=True)
+    output_path.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
 
-    csv_path = output_path / "concurrent_benchmark_results.csv"
-    json_path = output_path / "concurrent_benchmark_summary.json"
+    csv_path = (
+        output_path / "concurrent_benchmark_results.csv"
+    )
 
-    with csv_path.open("w", newline="", encoding="utf-8") as file:
+    json_path = (
+        output_path / "concurrent_benchmark_summary.json"
+    )
+
+    with csv_path.open(
+        "w",
+        newline="",
+        encoding="utf-8",
+    ) as file:
         writer = csv.DictWriter(
             file,
             fieldnames=list(all_results[0].keys()),
         )
+
         writer.writeheader()
         writer.writerows(all_results)
 
@@ -597,7 +659,8 @@ def run_concurrent_benchmark(
 
     for concurrency in CONCURRENCY_LEVELS:
         rows = [
-            row for row in all_results
+            row
+            for row in all_results
             if row["concurrency"] == concurrency
         ]
 
@@ -631,11 +694,21 @@ def run_concurrent_benchmark(
             "median_request_latency_p95_seconds": (
                 statistics.median(p95_values)
             ),
+            "max_prefill_batch_size": max(
+                row["max_prefill_batch_size"]
+                for row in rows
+            ),
             "max_decode_batch_size": max(
-                row["max_decode_batch_size"] for row in rows
+                row["max_decode_batch_size"]
+                for row in rows
+            ),
+            "max_allocated_blocks": max(
+                row["max_allocated_blocks"]
+                for row in rows
             ),
             "all_outputs_match": all(
-                row["all_outputs_match"] for row in rows
+                row["all_outputs_match"]
+                for row in rows
             ),
         })
 
@@ -650,10 +723,19 @@ def run_concurrent_benchmark(
         "summaries": summaries,
     }
 
-    with json_path.open("w", encoding="utf-8") as file:
-        json.dump(report, file, indent=2)
+    with json_path.open(
+        "w",
+        encoding="utf-8",
+    ) as file:
+        json.dump(
+            report,
+            file,
+            indent=2,
+        )
 
-    print("\n========== CONCURRENT BENCHMARK SUMMARY ==========")
+    print(
+        "\n========== CONCURRENT BENCHMARK SUMMARY =========="
+    )
 
     for summary in summaries:
         print(
@@ -666,6 +748,8 @@ def run_concurrent_benchmark(
             f"{summary['median_request_latency_p95_seconds']:.3f}s | "
             f"Max decode batch="
             f"{summary['max_decode_batch_size']} | "
+            f"Peak KV blocks="
+            f"{summary['max_allocated_blocks']} | "
             f"Correct="
             f"{summary['all_outputs_match']}"
         )
