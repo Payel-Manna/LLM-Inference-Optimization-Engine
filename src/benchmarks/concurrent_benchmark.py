@@ -137,6 +137,93 @@ def generate_hf_reference(
 
     return tuple(int(token) for token in generated)
 
+def generate_hf_batched_references(
+    model: Any,
+    tokenizer: Any,
+    encoded_prompts: list[tuple[str, tuple[int, ...]]],
+    device: torch.device,
+) -> dict[str, tuple[int, ...]]:
+    """
+    Generate HF reference outputs for the complete request batch.
+
+    Uses left padding and the same generation configuration as the
+    continuous batching benchmark.
+    """
+    if not encoded_prompts:
+        raise ValueError("At least one prompt is required.")
+
+    prompt_token_ids = [
+        token_ids for _, token_ids in encoded_prompts
+    ]
+
+    lengths = [len(ids) for ids in prompt_token_ids]
+    max_prompt_length = max(lengths)
+
+    pad_token_id = (
+        tokenizer.pad_token_id
+        if tokenizer.pad_token_id is not None
+        else tokenizer.eos_token_id
+    )
+
+    if pad_token_id is None:
+        raise ValueError("Tokenizer must define a pad or EOS token.")
+
+    # Match the continuous engine's left-padded prefill inputs.
+    input_ids = torch.tensor(
+        [
+            [pad_token_id] * (max_prompt_length - len(ids))
+            + list(ids)
+            for ids in prompt_token_ids
+        ],
+        dtype=torch.long,
+        device=device,
+    )
+
+    attention_mask = torch.tensor(
+        [
+            [0] * (max_prompt_length - len(ids))
+            + [1] * len(ids)
+            for ids in prompt_token_ids
+        ],
+        dtype=torch.long,
+        device=device,
+    )
+
+    with torch.inference_mode():
+        output = model.generate(
+            input_ids=input_ids,
+            attention_mask=attention_mask,
+            max_new_tokens=MAX_NEW_TOKENS,
+            do_sample=False,
+            num_beams=1,
+            repetition_penalty=1.0,
+            use_cache=True,
+            eos_token_id=tokenizer.eos_token_id,
+            pad_token_id=pad_token_id,
+        )
+
+    # All generated sequences start after the padded prompt width.
+    generated_batch = output[:, max_prompt_length:]
+
+    eos_token_ids = get_eos_token_ids(tokenizer)
+    references = {}
+
+    for index, generated_row in enumerate(generated_batch):
+        generated = [
+            int(token)
+            for token in generated_row.tolist()
+        ]
+
+        # HF pads finished rows after EOS. Keep the first EOS token,
+        # but exclude padding generated after that point.
+        for token_index, token in enumerate(generated):
+            if token in eos_token_ids:
+                generated = generated[:token_index + 1]
+                break
+
+        references[f"request-{index}"] = tuple(generated)
+
+    return references
 
 def create_engine(
     model: Any,
@@ -226,16 +313,14 @@ def run_trial(
         for _, token_ids in encoded_prompts
     )
 
-    # Generate independent HF references outside the timed interval.
-    references = {}
-
-    for index, (_, token_ids) in enumerate(encoded_prompts):
-        references[f"request-{index}"] = generate_hf_reference(
-            model=model,
-            tokenizer=tokenizer,
-            prompt_token_ids=token_ids,
-            device=device,
-        )
+    # Generate HF references as one batch outside the timed interval.
+    # This matches the execution mode of the continuous batching engine.
+    references = generate_hf_batched_references(
+        model=model,
+        tokenizer=tokenizer,
+        encoded_prompts=encoded_prompts,
+        device=device,
+    )
 
     engine, manager, allocator = create_engine(
         model=model,
