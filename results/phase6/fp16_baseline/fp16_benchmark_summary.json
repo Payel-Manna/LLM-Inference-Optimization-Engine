@@ -1,0 +1,74 @@
+{
+    "experiment": "Phase 6.1 FP16 Baseline",
+    "model": "Qwen/Qwen2.5-1.5B-Instruct",
+    "device": "Tesla T4",
+    "dtype": "torch.float16",
+    "torch_version": "2.11.0+cu130",
+    "transformers_version": "5.20.2",
+    "python_version": "3.13.16 (main, Oct  1 2026, 15:40:24) [GCC 13.3.0]",
+    "max_new_tokens": 100,
+    "warmup_runs": 1,
+    "measured_runs": 5,
+    "tokenizer_load_seconds": 1.6406870980000008,
+    "model_load_seconds": 24.96773580400003,
+    "gpu_memory_before_model_load_gb": 0.0,
+    "gpu_memory_after_model_load_gb": 2.8762474060058594,
+    "model_incremental_gpu_allocation_gb": 2.8762474060058594,
+    "peak_gpu_memory_during_model_load_gb": 2.8762474060058594,
+    "workloads": {
+        "kv_cache": {
+            "runs": 5,
+            "generated_tokens_per_run": [
+                100,
+                100,
+                100,
+                100,
+                100
+            ],
+            "median_latency_seconds": 3.4862170129999868,
+            "p95_latency_seconds": 3.526574049599958,
+            "median_throughput_tokens_per_second": 28.684387583189267,
+            "median_ttft_seconds": 0.041010463000020536,
+            "median_of_run_median_itl_seconds": 0.0344793799999934,
+            "max_peak_gpu_memory_gb": 2.8917760848999023,
+            "max_incremental_peak_gpu_memory_gb": 0.006615161895751953,
+            "all_outputs_repeatable": true
+        },
+        "continuous_batching": {
+            "runs": 5,
+            "generated_tokens_per_run": [
+                100,
+                100,
+                100,
+                100,
+                100
+            ],
+            "median_latency_seconds": 3.550082663000012,
+            "p95_latency_seconds": 3.5866183047999813,
+            "median_throughput_tokens_per_second": 28.16835817436842,
+            "median_ttft_seconds": 0.042225422000001345,
+            "median_of_run_median_itl_seconds": 0.035263033999967774,
+            "max_peak_gpu_memory_gb": 2.8916382789611816,
+            "max_incremental_peak_gpu_memory_gb": 0.00647735595703125,
+            "all_outputs_repeatable": true
+        },
+        "inference_architecture": {
+            "runs": 5,
+            "generated_tokens_per_run": [
+                100,
+                100,
+                100,
+                100,
+                100
+            ],
+            "median_latency_seconds": 3.5049939120000317,
+            "p95_latency_seconds": 3.5306021275999457,
+            "median_throughput_tokens_per_second": 28.53072002711059,
+            "median_ttft_seconds": 0.041307387000074414,
+            "median_of_run_median_itl_seconds": 0.03469476499992652,
+            "max_peak_gpu_memory_gb": 2.89182186126709,
+            "max_incremental_peak_gpu_memory_gb": 0.006660938262939453,
+            "all_outputs_repeatable": true
+        }
+    }
+}

@@ -1,0 +1,4 @@
+workload,fp16_generated_tokens,int4_generated_tokens,exact_match,matching_token_positions,compared_positions,position_match_percentage
+kv_cache,100,100,False,4,100,4.0
+continuous_batching,100,100,False,8,100,8.0
+inference_architecture,100,100,False,2,100,2.0

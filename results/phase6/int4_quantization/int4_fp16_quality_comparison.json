@@ -1,0 +1,29 @@
+[
+  {
+    "workload": "kv_cache",
+    "fp16_generated_tokens": 100,
+    "int4_generated_tokens": 100,
+    "exact_match": false,
+    "matching_token_positions": 4,
+    "compared_positions": 100,
+    "position_match_percentage": 4.0
+  },
+  {
+    "workload": "continuous_batching",
+    "fp16_generated_tokens": 100,
+    "int4_generated_tokens": 100,
+    "exact_match": false,
+    "matching_token_positions": 8,
+    "compared_positions": 100,
+    "position_match_percentage": 8.0
+  },
+  {
+    "workload": "inference_architecture",
+    "fp16_generated_tokens": 100,
+    "int4_generated_tokens": 100,
+    "exact_match": false,
+    "matching_token_positions": 2,
+    "compared_positions": 100,
+    "position_match_percentage": 2.0
+  }
+]
