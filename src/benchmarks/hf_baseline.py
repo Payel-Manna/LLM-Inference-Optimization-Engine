@@ -1,6 +1,8 @@
+
 from __future__ import annotations
 
 import time
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -14,9 +16,7 @@ class HuggingFaceRunResult:
     prompt_tokens: int
     generated_tokens: int
     generated_token_ids: tuple[int, ...]
-
     total_latency_seconds: float
-
     peak_gpu_memory_bytes: int | None
     incremental_peak_gpu_memory_bytes: int | None
 
@@ -32,7 +32,6 @@ class HuggingFaceDiagnosticResult:
     prompt_tokens: int
     generated_tokens: int
     generated_token_ids: tuple[int, ...]
-
     total_latency_seconds: float
     ttft_seconds: float
     inter_token_latencies_seconds: tuple[float, ...]
@@ -52,12 +51,7 @@ class HuggingFaceDiagnosticResult:
 
 
 class _TokenTimingStreamer:
-    """
-    Minimal streamer that records when generated tokens are emitted.
-
-    The initial prompt passed by generate() is ignored.
-    CUDA synchronization is intentionally performed for diagnostic timing.
-    """
+    """Records timestamps for generated tokens."""
 
     def __init__(self, device: torch.device):
         self.device = device
@@ -113,28 +107,33 @@ class HuggingFaceBaselineRunner:
 
     def _prepare_inputs(
         self,
-        inputs: dict[str, torch.Tensor],
+        inputs: Mapping[str, torch.Tensor],
     ) -> tuple[torch.Tensor, torch.Tensor]:
-        if "input_ids" not in inputs:
-            raise ValueError("inputs must contain input_ids.")
 
-        input_ids = inputs["input_ids"]
+        if not isinstance(inputs, Mapping):
+            raise ValueError("inputs must be a mapping.")
+
+        input_ids = inputs.get("input_ids")
 
         if not isinstance(input_ids, torch.Tensor):
-            raise TypeError("input_ids must be a torch.Tensor.")
+            raise ValueError("inputs must contain tensor input_ids.")
 
-        if input_ids.ndim != 2 or input_ids.shape[0] != 1:
+        if input_ids.ndim != 2:
+            raise ValueError("input_ids must have shape (batch, sequence).")
+
+        if input_ids.shape[0] != 1:
             raise ValueError("Only batch size 1 is supported.")
 
         if input_ids.shape[1] == 0:
-            raise ValueError("Input prompt cannot be empty.")
+            raise ValueError("Prompt cannot be empty.")
 
         attention_mask = inputs.get("attention_mask")
 
         if attention_mask is None:
             attention_mask = torch.ones_like(input_ids)
-
-        if attention_mask.shape != input_ids.shape:
+        elif not isinstance(attention_mask, torch.Tensor):
+            raise ValueError("attention_mask must be a tensor.")
+        elif attention_mask.shape != input_ids.shape:
             raise ValueError("attention_mask must match input_ids shape.")
 
         return (
@@ -148,6 +147,7 @@ class HuggingFaceBaselineRunner:
         attention_mask: torch.Tensor,
         max_new_tokens: int,
     ) -> dict:
+
         if (
             not isinstance(max_new_tokens, int)
             or isinstance(max_new_tokens, bool)
@@ -173,14 +173,10 @@ class HuggingFaceBaselineRunner:
 
     def run_once(
         self,
-        inputs: dict[str, torch.Tensor],
+        inputs: Mapping[str, torch.Tensor],
         max_new_tokens: int,
     ) -> HuggingFaceRunResult:
-        """
-        Run normal greedy generation and measure end-to-end latency.
-
-        No synchronization is performed between generated tokens.
-        """
+        """Measure end-to-end generation latency."""
 
         input_ids, attention_mask = self._prepare_inputs(inputs)
 
@@ -194,9 +190,7 @@ class HuggingFaceBaselineRunner:
 
         if self.device.type == "cuda":
             self._synchronize()
-
             baseline_memory = torch.cuda.memory_allocated(self.device)
-
             torch.cuda.reset_peak_memory_stats(self.device)
 
         self._synchronize()
@@ -218,7 +212,6 @@ class HuggingFaceBaselineRunner:
 
         if self.device.type == "cuda":
             peak_memory = torch.cuda.max_memory_allocated(self.device)
-
             incremental_peak_memory = max(
                 0,
                 peak_memory - baseline_memory,
@@ -235,16 +228,10 @@ class HuggingFaceBaselineRunner:
 
     def profile_once(
         self,
-        inputs: dict[str, torch.Tensor],
+        inputs: Mapping[str, torch.Tensor],
         max_new_tokens: int,
     ) -> HuggingFaceDiagnosticResult:
-        """
-        Run generation with token-level timing.
-
-        This is diagnostic only. Synchronization after every token adds
-        overhead and makes the result unsuitable for primary throughput
-        comparisons.
-        """
+        """Measure token-level timing for diagnostic purposes only."""
 
         input_ids, attention_mask = self._prepare_inputs(inputs)
 

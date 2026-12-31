@@ -117,3 +117,20 @@ def test_runner_rejects_empty_generation():
             {"input_ids": torch.tensor([[1, 2, 3]])},
             max_new_tokens=10,
         )
+
+from collections import UserDict
+
+
+def test_runner_accepts_dictionary_like_inputs():
+    runner, engine = make_runner()
+
+    inputs = UserDict({
+        "input_ids": torch.tensor([[1, 2, 3]]),
+        "attention_mask": torch.tensor([[1, 1, 1]]),
+    })
+
+    result = runner.run_once(inputs, max_new_tokens=10)
+
+    assert result.prompt_tokens == 3
+    assert result.generated_tokens == 3
+    assert engine.received_inputs["input_ids"].shape == (1, 3)

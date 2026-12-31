@@ -4,6 +4,7 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass
 from typing import Any
+from collections.abc import Mapping
 
 import torch
 
@@ -43,9 +44,9 @@ class InferenceEngineBenchmarkRunner:
         if self.device.type == "cuda" and not torch.cuda.is_available():
             raise RuntimeError("CUDA was requested but is not available.")
 
-    def _prepare_inputs(self, inputs: dict[str, torch.Tensor]):
-        if not isinstance(inputs, dict):
-            raise ValueError("inputs must be a dictionary.")
+    def _prepare_inputs(self, inputs: Mapping[str, torch.Tensor]):
+        if not isinstance(inputs, Mapping):
+            raise ValueError("inputs must be a mapping.")
 
         input_ids = inputs.get("input_ids")
 
