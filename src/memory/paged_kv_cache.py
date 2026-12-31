@@ -42,6 +42,12 @@ class PagedKVCache:
         self.allocator = allocator
 
         self.device = torch.device(device)
+
+        # Resolve generic CUDA to the explicit active CUDA device.
+        if self.device.type == "cuda" and self.device.index is None:
+            self.device = torch.device(
+                "cuda", torch.cuda.current_device()
+            )
         self.dtype = dtype
 
         self.num_blocks = allocator.num_blocks

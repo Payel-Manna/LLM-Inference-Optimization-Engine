@@ -317,3 +317,74 @@ def test_wrong_allocator_block_table_rejected(setup_cache):
 
     with pytest.raises(ValueError):
         cache.write_token(0, other_table, 0, key, key)
+
+
+@pytest.mark.skipif(
+    not torch.cuda.is_available(),
+    reason="CUDA is required for this device-normalization test",
+)
+def test_generic_cuda_device_is_normalized_and_accepts_cuda_tensors():
+
+    config = KVCacheConfig(
+        num_layers=2,
+        num_kv_heads=2,
+        head_dim=4,
+        dtype_bytes=2,
+        max_batch_size=1,
+        max_sequence_length=64,
+    )
+
+    allocator = BlockAllocator(
+        num_blocks=8,
+        block_size=4,
+    )
+
+    cache = PagedKVCache(
+        config=config,
+        allocator=allocator,
+        device="cuda",
+        dtype=torch.float16,
+    )
+
+    expected_device = torch.device(
+        "cuda", torch.cuda.current_device()
+    )
+
+    # Generic CUDA must resolve to the explicit active device.
+    assert cache.device == expected_device
+    assert cache.keys.device == expected_device
+    assert cache.values.device == expected_device
+
+    block_id = allocator.allocate()
+
+    key = torch.full(
+        (1, config.num_kv_heads, 1, config.head_dim),
+        1.5,
+        dtype=torch.float16,
+        device="cuda",
+    )
+
+    value = torch.full(
+        (1, config.num_kv_heads, 1, config.head_dim),
+        2.5,
+        dtype=torch.float16,
+        device="cuda",
+    )
+
+    # This previously raised: ValueError: key device mismatch.
+    cache.write(
+        layer_idx=0,
+        physical_block_id=block_id,
+        block_offset=0,
+        key=key,
+        value=value,
+    )
+
+    actual_key, actual_value = cache.read(
+        layer_idx=0,
+        physical_block_id=block_id,
+        block_offset=0,
+    )
+
+    assert torch.equal(actual_key, key)
+    assert torch.equal(actual_value, value)
