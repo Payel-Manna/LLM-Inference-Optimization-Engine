@@ -1,14 +1,12 @@
-Phase 4 CPU test run
-====================
-Command: pytest -q
-Result: 195 passed in 4.25s
+Local CPU test suite:
+195 passed, 1 skipped
 
-Runtime used for this validation:
-- Python 3.13
-- PyTorch 2.10.0+cpu
-- Transformers unavailable in the execution container
+Kaggle GPU test suite:
+196 passed, 0 skipped
 
-The cache adapter tests used the project's minimal Cache compatibility shim.
-This validates the project-side storage/scheduler/engine behavior, but does
-not replace the Qwen/Hugging Face GPU integration test in
-examples/validate_continuous_batching_qwen.py.
+GPU integration:
+Qwen2.5-1.5B-Instruct on Tesla T4
+3 requests completed
+3/3 exact token matches against greedy reference
+0 active sequences remaining
+0 allocated KV blocks remaining
