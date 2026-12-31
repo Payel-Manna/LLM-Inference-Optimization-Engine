@@ -1,0 +1,14 @@
+Phase 4 CPU test run
+====================
+Command: pytest -q
+Result: 195 passed in 4.25s
+
+Runtime used for this validation:
+- Python 3.13
+- PyTorch 2.10.0+cpu
+- Transformers unavailable in the execution container
+
+The cache adapter tests used the project's minimal Cache compatibility shim.
+This validates the project-side storage/scheduler/engine behavior, but does
+not replace the Qwen/Hugging Face GPU integration test in
+examples/validate_continuous_batching_qwen.py.

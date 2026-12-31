@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import torch
-from transformers.cache_utils import Cache
+from src.memory.hf_cache_compat import Cache
 
 from src.memory.paged_cache_manager import PagedCacheManager
 

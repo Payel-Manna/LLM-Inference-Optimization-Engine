@@ -1,5 +1,5 @@
 
-from transformers.cache_utils import Cache
+from src.memory.hf_cache_compat import Cache
 
 from src.memory.static_kv_cache import StaticKVCache
 

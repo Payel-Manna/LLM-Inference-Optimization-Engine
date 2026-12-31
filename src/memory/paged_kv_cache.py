@@ -325,3 +325,59 @@ class PagedKVCache:
         values = torch.stack(value_parts, dim=1).unsqueeze(0)
 
         return keys, values
+
+    def gather_batch(
+        self,
+        block_tables: list[BlockTable] | tuple[BlockTable, ...],
+        layer_idx: int,
+        padding_side: str = "left",
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        """Gather several logical sequences into a padded batch.
+
+        Args:
+            block_tables: One table per sequence, in batch order.
+            layer_idx: Transformer layer to gather.
+            padding_side: ``left`` or ``right``. Left padding is used by the
+                continuous-batching engine so the final prompt position is
+                aligned across rows.
+
+        Returns:
+            (keys, values, lengths), where K/V have shape
+            ``[batch, kv_heads, max_length, head_dim]`` and lengths is a
+            one-dimensional long tensor on the cache device. Padding is zero.
+        """
+        if not isinstance(block_tables, (list, tuple)):
+            raise TypeError("block_tables must be a list or tuple.")
+        if padding_side not in {"left", "right"}:
+            raise ValueError("padding_side must be 'left' or 'right'.")
+        if not isinstance(layer_idx, int) or isinstance(layer_idx, bool):
+            raise TypeError("layer_idx must be an integer.")
+        if not 0 <= layer_idx < self.num_layers:
+            raise ValueError("Invalid layer_idx")
+
+        for table in block_tables:
+            if not isinstance(table, BlockTable):
+                raise TypeError("Every item must be a BlockTable.")
+            if table.allocator is not self.allocator:
+                raise ValueError("All BlockTables must use this cache allocator.")
+
+        lengths = torch.tensor(
+            [table.token_count for table in block_tables],
+            dtype=torch.long,
+            device=self.device,
+        )
+        batch_size = len(block_tables)
+        max_length = int(lengths.max().item()) if batch_size else 0
+        shape = (batch_size, self.num_kv_heads, max_length, self.head_dim)
+        keys = torch.zeros(shape, dtype=self.dtype, device=self.device)
+        values = torch.zeros_like(keys)
+
+        for row, table in enumerate(block_tables):
+            if table.token_count == 0:
+                continue
+            row_keys, row_values = self.gather_sequence(table, layer_idx)
+            start = max_length - table.token_count if padding_side == "left" else 0
+            keys[row, :, start:start + table.token_count, :].copy_(row_keys[0])
+            values[row, :, start:start + table.token_count, :].copy_(row_values[0])
+
+        return keys, values, lengths
