@@ -1,0 +1,85 @@
+{
+  "experiment": "Phase 6.2 - INT8 Weight Quantization",
+  "model_id": "Qwen/Qwen2.5-1.5B-Instruct",
+  "quantization": "bitsandbytes LLM.int8()",
+  "bitsandbytes_version": "0.51.0",
+  "pytorch_version": "2.11.0+cu130",
+  "cuda_version": "13.0",
+  "gpu": "Tesla T4",
+  "gpu_capability": [
+    7,
+    5
+  ],
+  "max_new_tokens": 100,
+  "warmup_runs": 1,
+  "measured_runs": 5,
+  "prompts": {
+    "kv_cache": "Explain how a key-value cache improves autoregressive transformer inference. Include its memory trade-offs.",
+    "continuous_batching": "Explain continuous batching in large language model inference servers and why it improves GPU utilization.",
+    "inference_architecture": "Describe the architecture of an efficient LLM inference engine, including prefill, decoding, scheduling and memory."
+  },
+  "model_load_time_seconds": 3.1876007960004245,
+  "tokenizer_load_time_seconds": 0.7035096810000141,
+  "model_allocated_gpu_memory_gb": 3.347097396850586,
+  "quantized_linear_layers": 196,
+  "total_parameters": 1543714304,
+  "output_repeatability": {
+    "kv_cache": true,
+    "continuous_batching": true,
+    "inference_architecture": true
+  },
+  "summary": {
+    "kv_cache": {
+      "runs": 5,
+      "all_generated_tokens": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "median_latency_seconds": 14.44422937599984,
+      "p95_latency_seconds": 14.610484952999922,
+      "median_throughput_tokens_per_second": 6.923180004753831,
+      "median_ttft_seconds": 0.1813260869998885,
+      "median_of_run_median_itl_seconds": 0.14331627499996102,
+      "max_peak_gpu_memory_gb": 3.3557729721069336,
+      "max_incremental_peak_gpu_memory_gb": 0.00860452651977539
+    },
+    "continuous_batching": {
+      "runs": 5,
+      "all_generated_tokens": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "median_latency_seconds": 14.382196575000307,
+      "p95_latency_seconds": 14.51250725459995,
+      "median_throughput_tokens_per_second": 6.953040829230765,
+      "median_ttft_seconds": 0.17675572699999975,
+      "median_of_run_median_itl_seconds": 0.14343821500006015,
+      "max_peak_gpu_memory_gb": 3.35530424118042,
+      "max_incremental_peak_gpu_memory_gb": 0.008136749267578125
+    },
+    "inference_architecture": {
+      "runs": 5,
+      "all_generated_tokens": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "median_latency_seconds": 14.598181969000052,
+      "p95_latency_seconds": 15.277016181600175,
+      "median_throughput_tokens_per_second": 6.850168069719562,
+      "median_ttft_seconds": 0.18089274500016472,
+      "median_of_run_median_itl_seconds": 0.1447089110001798,
+      "max_peak_gpu_memory_gb": 3.355034351348877,
+      "max_incremental_peak_gpu_memory_gb": 0.007866382598876953
+    }
+  },
+  "timestamp_utc": "2026-12-31T10:40:54.614251+00:00"
+}
