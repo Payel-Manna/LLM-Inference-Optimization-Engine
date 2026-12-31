@@ -1,0 +1,4 @@
+implementation,workload,median_latency_seconds,p95_latency_seconds,mean_latency_seconds,median_throughput_tokens_per_second,generated_tokens,output_deterministic
+triton_rmsnorm_triton_rope,kv_cache,3.0879506659998697,3.1165932850001807,3.0886013150000506,32.38393705607349,100,True
+triton_rmsnorm_triton_rope,continuous_batching,3.101243287000216,3.1183568448002914,3.1025000344001454,32.24513227297573,100,True
+triton_rmsnorm_triton_rope,inference_architecture,3.093507065999802,3.1519333056002323,3.103429547199994,32.32577067596923,100,True

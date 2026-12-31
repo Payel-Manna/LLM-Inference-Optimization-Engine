@@ -1,0 +1,4 @@
+implementation,workload,median_latency_seconds,p95_latency_seconds,mean_latency_seconds,median_throughput_tokens_per_second,output_deterministic
+pytorch_rope,kv_cache,3.436016190999908,3.474340844999915,3.4383990039999843,29.103471707128136,True
+pytorch_rope,continuous_batching,3.4649858190000487,3.5195329814000615,3.474790359599956,28.860146974240358,True
+pytorch_rope,inference_architecture,3.4508479080000143,3.4905246688001172,3.4542154834000938,28.978385216042845,True

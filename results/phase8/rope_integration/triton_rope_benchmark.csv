@@ -1,0 +1,4 @@
+implementation,workload,median_latency_seconds,p95_latency_seconds,mean_latency_seconds,median_throughput_tokens_per_second,output_deterministic
+triton_rope,kv_cache,3.3936158050000813,3.4234752192000086,3.384280985800069,29.467095200541596,True
+triton_rope,continuous_batching,3.4414857330002633,3.4909467701998436,3.4432024520000595,29.05721765489369,True
+triton_rope,inference_architecture,3.3643376519999038,3.428439803800029,3.37101420099998,29.723532636670935,True

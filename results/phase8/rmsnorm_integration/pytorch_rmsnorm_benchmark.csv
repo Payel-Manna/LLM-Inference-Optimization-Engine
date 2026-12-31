@@ -1,0 +1,4 @@
+implementation,workload,median_latency_seconds,p95_latency_seconds,mean_latency_seconds,median_throughput_tokens_per_second,generated_tokens,output_deterministic
+pytorch_rmsnorm,kv_cache,3.4792344960001174,3.5045498202000998,3.4750408212000368,28.7419546210422,100,True
+pytorch_rmsnorm,continuous_batching,3.5074669640000593,3.526740016399981,3.4891721223999865,28.510603528523585,100,True
+pytorch_rmsnorm,inference_architecture,3.467951775000074,3.546522138399996,3.4819980048000163,28.835464414725855,100,True
